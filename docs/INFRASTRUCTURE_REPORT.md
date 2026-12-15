@@ -2,7 +2,7 @@
 
 **DevOps (MK40) · Pertemuan 11 · Lab 6 · Kelompok 02**
 
-Program Studi Teknologi Informasi, Universitas Pendidikan Nasional · 15 Desember 2026
+Program Studi Teknologi Informasi, Universitas Pendidikan Nasional · Praktikum 15 Desember 2026 · Verifikasi lanjutan 16 Desember 2026
 
 - I Made Dedy Wanditya (42430042)
 - I Putu Rizky Andika (42630034)
@@ -75,7 +75,7 @@ passwordauthentication no          kbdinteractiveauthentication no
 authenticationmethods publickey
 ```
 
-UFW menolak koneksi masuk secara bawaan dan membatasi port 22 ke satu alamat administrator. Saat jaringan operator berubah, kami memperbarui `admin_cidr` dan menguji ulang akses SSH dengan kunci publik.
+UFW menolak koneksi masuk secara bawaan dan membatasi port 22 ke satu alamat administrator. Sebelum UFW diaktifkan, pergantian jaringan operator sempat memutus akses SSH karena alamat publik baru berbeda dari `admin_cidr`. Kami memperbarui CIDR sumber di Terraform, menguji ulang SSH dengan kunci publik, lalu memeriksa bahwa UFW mengizinkan alamat operator yang sama.
 
 ## 3. Penyimpanan dan penerapan aplikasi
 
@@ -230,9 +230,23 @@ resource to be destroyed.
 
 ### 7.1 Alur dari Terraform ke Ansible
 
-Skrip `infra/run.sh` pada PR #27 membaca lokasi inventaris dan IP publik dari keluaran Terraform. Skrip membandingkan alamat host di inventaris dengan alamat VM, memeriksa identitas host SSH, lalu menguji koneksi Ansible. Dalam mode konfigurasi, skrip menjalankan `site.yml` sebelum memeriksa lima kontainer, izin berkas lingkungan, dan kesiapan API.
+Skrip [`infra/run.sh`](../infra/run.sh) membaca lokasi inventaris dan IP publik dari keluaran Terraform. Pemeriksaan awal memastikan inventaris memuat tepat satu host `ope`, pengguna `ubuntu`, dan IP yang sama dengan keluaran Terraform. Skrip kemudian memeriksa kunci host SSH dan koneksi Ansible.
 
-Lima skenario lokal lulus dengan simulasi inventaris dan respons HTTP, termasuk ketidaksesuaian IP, HTTP 503, dan Redis yang tidak tersedia. Pada revisi `e5cc3ca`, baris pertama `verify.yml` tidak membentuk daftar play. Salinan lokal lulus pemeriksaan sintaks setelah penambahan tanda hubung. Pengujian langsung pada bagian 4 memverifikasi layanan di VM. Alur lengkap skrip masih perlu diuji setelah perbaikan tersebut masuk ke repositori.
+Mode `configure` menjalankan `site.yml` untuk menerapkan konfigurasi. Mode `verify` memeriksa kondisi yang sudah ada tanpa menerapkan ulang konfigurasi. Keduanya memanggil `verify.yml` untuk memeriksa lima kontainer, pemetaan port, pemilik dan izin berkas `.env`, lalu memanggil `check_ready.py` untuk menguji API publik.
+
+Pada PR #27, kami memperbaiki baris pertama `verify.yml` agar Ansible mengenali daftar play. Pemeriksa HTTP kini memakai pengaturan proksi sistem dan menilai respons awal tanpa mengikuti pengalihan. Kami menguji dua kondisi inventaris serta enam kondisi API. Pemeriksa menerima respons siap dan menolak HTTP 503, pengalihan HTTP 302, JSON tidak valid, Redis yang tidak tersedia, serta basis data yang tidak tersedia.
+
+**Hasil verifikasi lanjutan.** Pada 16 Desember 2026 pukul 00.05 WITA, kami menguji komit `fb0fdb0` pada `main`. Pemeriksaan format Terraform, sintaks Bash, dan sintaks kedua playbook berhasil. Berikut ringkasan keluaran pemeriksaan inventaris, simulasi lokal, dan permintaan HTTP ke IP publik VM.
+
+```text
+playbook: site.yml
+playbook: verify.yml
+OK - satu host ope, IP sesuai, pengguna ubuntu
+8 skenario lokal lulus
+HTTP 200 | READY | database UP | redis UP
+```
+
+**Batas pengujian.** Bukti pada Bagian 4 dan 5 berasal dari eksekusi di VM pada 15 Desember. Pada pemeriksaan lanjutan, lingkungan pengujian membatasi soket lokal dan akses SSH. Kami dapat memastikan kesiapan API dari luar VM, tetapi belum dapat mengulang seluruh rangkaian `bash infra/run.sh verify` melalui SSH dalam sesi tersebut.
 
 ### 7.2 Kontribusi melalui pull request
 
@@ -245,10 +259,17 @@ Perubahan dikembangkan pada cabang fitur di [repositori Kelompok 02](https://git
 | Gede Troy Wiswama Bhareswara | Disk persisten, Docker, Vault, dan migrasi basis data. | [PR #28](https://github.com/tiers-undiknas/devops-group02-2026/pull/28) |
 | Salsabila Nur Shafa | Akun deploy, pengamanan SSH, dan firewall UFW. | [PR #26](https://github.com/tiers-undiknas/devops-group02-2026/pull/26) |
 
-Salsabila meninjau pemisahan berkas HCL, penggunaan VPC khusus, dan pengecualian kredensial dari Git pada PR #25. Riwayat cabang `main` mencatat PR #25 pada komit `b973017` dan PR #26 pada `1753a80`. Pengujian peran aplikasi menggunakan komit `6d20ac4` dari PR #28.
+Salsabila meninjau pemisahan berkas HCL, penggunaan VPC khusus, dan pengecualian kredensial dari Git pada PR #25. Cabang `main` mencatat empat hasil penggabungan secara berurutan.
+
+| Urutan | Perubahan yang digabungkan | Komit di `main` |
+| --- | --- | --- |
+| 1 | #25 · Provisi Terraform | [`b973017`](https://github.com/tiers-undiknas/devops-group02-2026/commit/b973017d92697617bda073c7b0d87ba72540a99f) |
+| 2 | #26 · Pengamanan Ubuntu | [`1753a80`](https://github.com/tiers-undiknas/devops-group02-2026/commit/1753a80576b564f52dcb384e7ce9f4e55e70dd14) |
+| 3 | #28 · Docker, Vault, dan layanan OPE | [`a9da047`](https://github.com/tiers-undiknas/devops-group02-2026/commit/a9da047e54fcdc9f7491f54b00cf2332cde43de6) |
+| 4 | #27 · Orkestrasi dan verifikasi | [`fb0fdb0`](https://github.com/tiers-undiknas/devops-group02-2026/commit/fb0fdb09708e1f236cee644f23536ef56e096426) |
 
 ### 7.3 Kesimpulan
 
-Kelima kontainer berjalan sehat di VM hasil provisi. Migrasi berhasil dan API merespons HTTP 200 melalui Nginx. Ketiga uji wajib lulus. Kedua eksekusi lengkap Ansible menghasilkan nol perubahan. Terraform memulihkan deskripsi firewall dan menolak rencana penghapusan disk PostgreSQL. Untuk mengulang penerapan pada VM baru, tim perlu menyediakan akses baca ke GHCR sebelum Compose mengambil image.
+Kelima kontainer berjalan sehat di VM hasil provisi. Migrasi berhasil dan API merespons HTTP 200 melalui Nginx. Ketiga uji wajib lulus. Kedua eksekusi lengkap Ansible menghasilkan nol perubahan. Terraform memulihkan deskripsi firewall dan menolak rencana penghapusan disk PostgreSQL. Pemeriksaan publik setelah penggabungan kode mengonfirmasi bahwa API masih dapat menjangkau PostgreSQL dan Redis. Untuk mengulang penerapan pada VM baru, tim perlu menyediakan akses baca ke GHCR sebelum Compose mengambil image.
 
 Pelaksanaan praktikum mengacu pada Modul 5, Lab 6 dan Panduan Tugas Pertemuan 11, bagian 2.1–2.6 serta 4–5.
