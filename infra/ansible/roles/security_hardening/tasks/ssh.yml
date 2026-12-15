@@ -1,0 +1,28 @@
+
+---
+- name: Pasang kebijakan SSH Ubuntu
+  ansible.builtin.copy:
+    src: 00-ope.conf
+    dest: /etc/ssh/sshd_config.d/00-ope.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Muat ulang SSH OPE
+
+- name: Baca pengaturan efektif dari OpenSSH
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: ope_sshd
+  changed_when: false
+
+- name: Pastikan semua kebijakan aktif di konfigurasi
+  ansible.builtin.assert:
+    that:
+      - "'permitrootlogin no' in ope_sshd.stdout_lines"
+      - "'passwordauthentication no' in ope_sshd.stdout_lines"
+      - "'kbdinteractiveauthentication no' in ope_sshd.stdout_lines"
+      - "'pubkeyauthentication yes' in ope_sshd.stdout_lines"
+      - "'authenticationmethods publickey' in ope_sshd.stdout_lines"
+
+- name: Jalankan handler yang menerima notifikasi
+  ansible.builtin.meta: flush_handlers

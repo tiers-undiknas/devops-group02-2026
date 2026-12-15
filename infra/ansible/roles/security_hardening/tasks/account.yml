@@ -1,0 +1,42 @@
+
+---
+- name: Pastikan masukan berupa satu kunci publik
+  ansible.builtin.assert:
+    that:
+      - ope_pub_key.splitlines() | length == 1
+      - ope_pub_key is match('^(ssh-ed25519|ssh-rsa|ecdsa-sha2-\S+) ')
+    fail_msg: Periksa berkas .pub pada komputer operator.
+
+- name: Sediakan sudo dan UFW
+  ansible.builtin.apt:
+    name: [sudo, ufw]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Buat akun operator dengan sandi terkunci
+  ansible.builtin.user:
+    name: deploy
+    shell: /bin/bash
+    create_home: true
+    password_lock: true
+    groups: [sudo]
+    append: true
+    state: present
+
+- name: Pasang kunci publik tanpa menghapus kunci lain
+  ansible.posix.authorized_key:
+    user: deploy
+    key: "{{ ope_pub_key }}"
+    exclusive: false
+    state: present
+
+- name: Izinkan dua pemeriksaan administratif tanpa sandi
+  community.general.sudoers:
+    name: 90-ope-deploy
+    user: deploy
+    commands:
+      - /usr/sbin/sshd -t
+      - /usr/sbin/ufw status verbose
+    nopassword: true
+    validation: required

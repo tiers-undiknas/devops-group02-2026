@@ -1,0 +1,6 @@
+
+---
+- name: Muat ulang SSH OPE
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded

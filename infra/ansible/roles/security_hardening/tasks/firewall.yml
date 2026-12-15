@@ -1,0 +1,48 @@
+
+---
+- name: Baca asal sesi SSH operator sebelum memakai sudo
+  ansible.builtin.setup:
+    gather_subset: ["!all", "!min", "env"]
+    filter: ansible_env
+  become: false
+  register: ope_login
+  no_log: true
+
+- name: Pisahkan empat kolom SSH_CONNECTION
+  ansible.builtin.set_fact:
+    ope_peer: >-
+      {{ (ope_login.ansible_facts.ansible_env.SSH_CONNECTION
+          | default('')).split() }}
+  no_log: true
+
+- name: Wajib ada sesi SSH IPv4 langsung pada port 22
+  ansible.builtin.assert:
+    that:
+      - ope_peer | length == 4
+      - ope_peer[3] == '22'
+      - ope_peer[0] is match('^([0-9]{1,3}[.]){3}[0-9]{1,3}$')
+      - ope_peer[0] != '0.0.0.0'
+    fail_msg: Periksa koneksi SSH langsung sebelum mengatur UFW.
+
+- name: Izinkan SSH dari satu alamat operator
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ ope_peer[0] }}"
+    port: "22"
+    proto: tcp
+
+- name: Izinkan layanan web publik
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: ["80", "443"]
+
+- name: Tolak koneksi masuk lainnya
+  community.general.ufw:
+    direction: incoming
+    policy: deny
+
+- name: Aktifkan UFW setelah aturan akses tersedia
+  community.general.ufw:
+    state: enabled
