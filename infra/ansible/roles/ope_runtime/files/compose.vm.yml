@@ -1,0 +1,37 @@
+services:
+  postgres:
+    volumes: !override
+      - type: bind
+        source: /srv/ope-pg/db
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+  redis:
+    user: redis
+    environment:
+      REDISCLI_AUTH: "${REDIS_PASSWORD:?}"
+    command:
+      - /bin/sh
+      - -ec
+      - 'exec redis-server --requirepass "$$REDISCLI_AUTH"'
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+  api:
+    build: !reset null
+    image: ghcr.io/tiers-undiknas/devops-group02-2026/ope-backend:1.0.1
+    ports: !reset []
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?}"
+      REDIS_URL: "${REDIS_URL:?}"
+  worker:
+    build: !reset null
+    image: ghcr.io/tiers-undiknas/devops-group02-2026/ope-backend:1.0.1
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?}"
+      REDIS_URL: "${REDIS_URL:?}"
+  frontend:
+    build: !reset null
+    image: ghcr.io/tiers-undiknas/devops-group02-2026/ope-frontend:1.0.1
+    ports: !override ["80:80"]

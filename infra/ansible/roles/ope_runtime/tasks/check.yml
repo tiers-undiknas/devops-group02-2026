@@ -1,0 +1,37 @@
+---
+- name: Periksa kedua tabel dan versi migrasi yang diterapkan
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ ope_dir }}/deployments"
+    project_name: ope02
+    files: [docker-compose.yml, compose.vm.yml]
+    env_files: ["{{ ope_dir }}/.env"]
+    service: postgres
+    tty: false
+    argv:
+      - psql
+      - -U
+      - ope
+      - -d
+      - orders
+      - -Atc
+      - >-
+        SELECT count(*) FROM schema_migrations
+        WHERE version IN ('001_create_orders_table.sql',
+        '002_create_order_events_table.sql')
+        AND to_regclass('public.orders') IS NOT NULL
+        AND to_regclass('public.order_events') IS NOT NULL
+  register: ope_sql
+  changed_when: false
+  failed_when: ope_sql.rc != 0 or ope_sql.stdout | trim != '2'
+  no_log: true
+
+- name: Periksa kesiapan API melalui Nginx
+  ansible.builtin.uri:
+    url: http://127.0.0.1/healthz/ready
+    status_code: 200
+    use_proxy: false
+    follow_redirects: none
+  register: ope_ready
+  retries: 12
+  delay: 5
+  until: (ope_ready.json.status | default('')) == 'READY'
