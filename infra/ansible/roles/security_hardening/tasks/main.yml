@@ -1,0 +1,21 @@
+
+---
+- name: Siapkan akun dan kunci
+  ansible.builtin.import_tasks: account.yml
+  tags: [access]
+
+- name: Pastikan akses sebelum mengubah SSH
+  ansible.builtin.import_tasks: probe.yml
+  tags: [access]
+
+- name: Terapkan kebijakan SSH
+  ansible.builtin.import_tasks: ssh.yml
+
+- name: Uji akses setelah konfigurasi SSH
+  ansible.builtin.import_tasks: probe.yml
+
+- name: Batasi lalu lintas masuk
+  ansible.builtin.import_tasks: firewall.yml
+
+- name: Uji akses setelah mengaktifkan UFW
+  ansible.builtin.import_tasks: probe.yml
