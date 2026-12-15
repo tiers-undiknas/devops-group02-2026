@@ -1,0 +1,15 @@
+---
+- name: Validasi rahasia sebelum mengubah VM
+  ansible.builtin.import_tasks: secrets.yml
+
+- name: Siapkan volume persisten
+  ansible.builtin.import_tasks: storage.yml
+
+- name: Pasang lingkungan kontainer
+  ansible.builtin.import_tasks: engine.yml
+
+- name: Terapkan aplikasi
+  ansible.builtin.import_tasks: publish.yml
+
+- name: Buktikan migrasi dan kesiapan
+  ansible.builtin.import_tasks: check.yml
