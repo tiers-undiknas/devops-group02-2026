@@ -1,9 +1,10 @@
-
 ---
-- name: Amankan server Order Processing Engine
+- name: Siapkan server Order Processing Engine
   hosts: target_servers
   become: true
   gather_facts: false
   roles:
     - role: security_hardening
       tags: [hardening]
+    - role: ope_runtime
+      tags: [runtime]

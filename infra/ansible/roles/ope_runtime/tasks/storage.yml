@@ -1,0 +1,30 @@
+---
+- name: Cari perangkat dengan identitas dari Terraform
+  ansible.builtin.stat:
+    path: "{{ ope_disk }}"
+    follow: true
+    get_checksum: false
+  register: ope_device
+
+- name: Hanya gunakan perangkat data milik kelompok
+  ansible.builtin.assert:
+    that:
+      - ope_disk == '/dev/disk/by-id/google-postgres-data'
+      - ope_device.stat.isblk | default(false)
+
+- name: Inisialisasi satu kali atas persetujuan operator
+  ansible.builtin.import_tasks: initialize.yml
+  when: ope_init_disk | bool
+
+- name: Pasang volume PostgreSQL dan simpan ke fstab
+  ansible.posix.mount:
+    path: "{{ ope_mount }}"
+    src: "{{ ope_disk }}"
+    fstype: ext4
+    opts: defaults
+    state: mounted
+
+- name: Buat subfolder hanya setelah mount berhasil
+  ansible.builtin.file:
+    path: "{{ ope_mount }}/db"
+    state: directory

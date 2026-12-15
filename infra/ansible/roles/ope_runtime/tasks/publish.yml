@@ -1,0 +1,42 @@
+---
+- name: Siapkan direktori kerja
+  ansible.builtin.file:
+    path: "{{ ope_dir }}/deployments"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render konfigurasi aplikasi hanya di VM
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ ope_dir }}/.env"
+    owner: deploy
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Salin Compose asli dan penyesuaian VM
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ ope_dir }}/deployments/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - "{{ playbook_dir }}/../../deployments/docker-compose.yml"
+    - compose.vm.yml
+
+- name: Jalankan lima layanan tanpa membangun ulang image
+  community.docker.docker_compose_v2:
+    project_src: "{{ ope_dir }}/deployments"
+    project_name: ope02
+    files: [docker-compose.yml, compose.vm.yml]
+    env_files: ["{{ ope_dir }}/.env"]
+    state: present
+    build: never
+    pull: missing
+    wait: true
+    wait_timeout: 180
+  no_log: true

@@ -1,0 +1,7 @@
+---
+ope_dir: /opt/order-processing-engine
+ope_disk: /dev/disk/by-id/google-postgres-data
+ope_mount: /srv/ope-pg
+ope_init_disk: false
+ope_log_size: 10m
+ope_log_files: "3"
