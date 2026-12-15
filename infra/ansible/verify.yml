@@ -1,4 +1,4 @@
-  name: Audit lima layanan dan port OPE
+- name: Audit lima layanan dan port OPE
   hosts: target_servers
   become: true
   gather_facts: false
