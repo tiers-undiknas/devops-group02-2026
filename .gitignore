@@ -35,3 +35,43 @@ lerna-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Terraform override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Ansible
+*.retry
+infra/ansible/inventory.ini
+.vault_pass*
+.vault-pass*
+vault_pass*
+vault_password*
+
+# SSH private keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Google Cloud credentials
+service-account*.json
+credentials.json
+application_default_credentials.json
+
+# Required Terraform files
+!terraform.tfvars.example
+!.terraform.lock.hcl

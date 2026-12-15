@@ -1,0 +1,7 @@
+[target_servers]
+ope ansible_host=${vm_public_ip}
+
+[target_servers:vars]
+ansible_user=${ssh_user}
+ansible_ssh_private_key_file=${ssh_private_key_path}
+ansible_python_interpreter=/usr/bin/python3
