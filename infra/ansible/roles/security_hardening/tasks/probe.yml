@@ -1,0 +1,12 @@
+
+---
+- name: Uji koneksi SSH baru sebagai deploy
+  ansible.builtin.ping:
+  become: false
+  vars:
+    ansible_user: deploy
+    ansible_ssh_args: >-
+      -o ControlMaster=no -o ControlPath=none
+      -o IdentitiesOnly=yes -o BatchMode=yes
+      -o StrictHostKeyChecking=yes
+      -o PreferredAuthentications=publickey

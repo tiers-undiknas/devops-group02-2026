@@ -1,0 +1,4 @@
+
+---
+ope_pub_path: "{{ ansible_ssh_private_key_file }}.pub"
+ope_pub_key: "{{ lookup('ansible.builtin.file', ope_pub_path) | trim }}"
