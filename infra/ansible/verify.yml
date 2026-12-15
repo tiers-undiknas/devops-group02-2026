@@ -1,0 +1,39 @@
+  name: Audit lima layanan dan port OPE
+  hosts: target_servers
+  become: true
+  gather_facts: false
+  vars:
+    ope_services: [api, worker, frontend, postgres, redis]
+  tasks:
+    - name: Ambil status kontainer tanpa mencetak lingkungan
+      community.docker.docker_container_info:
+        name: "ope02-{{ item }}-1"
+      loop: "{{ ope_services }}"
+      register: ope_state
+      no_log: true
+    - name: Pastikan sehat dan hanya frontend menerbitkan port
+      ansible.builtin.assert:
+        that:
+          - item.exists
+          - item.container.State.Status == 'running'
+          - item.container.State.Health.Status == 'healthy'
+          - >
+            (item.container.HostConfig.PortBindings | default({}, true))
+            | list == (['80/tcp'] if item.item == 'frontend' else [])
+      loop: "{{ ope_state.results }}"
+      no_log: true
+    - name: Tampilkan ringkasan tanpa rahasia
+      ansible.builtin.debug:
+        msg: "{{ item }} running dan healthy"
+      loop: "{{ ope_services }}"
+    - name: Periksa berkas konfigurasi rahasia
+      ansible.builtin.stat:
+        path: /opt/order-processing-engine/.env
+        get_checksum: false
+      register: ope_env
+    - name: Periksa pemilik dan izin
+      ansible.builtin.assert:
+        that:
+          - ope_env.stat.isreg | default(false)
+          - ope_env.stat.pw_name == 'deploy'
+          - ope_env.stat.mode == '0600'
