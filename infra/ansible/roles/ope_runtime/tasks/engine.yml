@@ -1,0 +1,32 @@
+---
+- name: Pasang Docker dan Compose dari Ubuntu 24.04
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose-v2, python3-requests]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Aktifkan daemon Docker saat boot
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Pertahankan grup lain milik deploy
+  ansible.builtin.user:
+    name: deploy
+    groups: [docker]
+    append: true
+
+- name: Atur rotasi log
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/bin/dockerd --validate --config-file=%s
+  notify: Terapkan konfigurasi Docker OPE
+
+- name: Muat perubahan daemon sebelum membuat kontainer
+  ansible.builtin.meta: flush_handlers

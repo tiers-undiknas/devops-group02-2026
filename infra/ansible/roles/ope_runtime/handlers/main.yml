@@ -1,0 +1,5 @@
+---
+- name: Terapkan konfigurasi Docker OPE
+  ansible.builtin.service:
+    name: docker
+    state: restarted
