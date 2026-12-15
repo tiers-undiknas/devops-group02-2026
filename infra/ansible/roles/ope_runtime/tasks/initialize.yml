@@ -1,0 +1,25 @@
+---
+- name: Pastikan perangkat utuh dan tidak terpasang
+  ansible.builtin.command:
+    argv: [lsblk, -nro, "TYPE,MOUNTPOINT", "{{ ope_disk }}"]
+  register: ope_shape
+  changed_when: false
+
+- name: Baca tanda tangan tanpa menghapus apa pun
+  ansible.builtin.command:
+    argv: [wipefs, "{{ ope_disk }}"]
+  register: ope_sig
+  changed_when: false
+
+- name: Tolak disk berisi data atau partisi
+  ansible.builtin.assert:
+    that:
+      - ope_shape.stdout | trim == 'disk'
+      - ope_sig.stdout | trim == ''
+    fail_msg: Hentikan inisialisasi dan periksa disk bersama Dedy.
+
+- name: Siapkan ext4 hanya untuk disk yang dipastikan baru
+  community.general.filesystem:
+    dev: "{{ ope_disk }}"
+    fstype: ext4
+    force: false
